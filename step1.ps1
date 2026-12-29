@@ -102,10 +102,17 @@ while ($true) {
     # Get matching sessions for user and grab workstation names
     if ($Sessions) {
         foreach ($Session in $Sessions) {
-                if ($Session -match $fdUserName) {
-                    $workstation = ($Session -split '\s+')[0] -replace '^\\\\', ''
-                    $userWorkstations += $workstation 
+            # net session rows look like: \\COMPUTER   username   client type   opens   idle time
+            # Compare the username column exactly. A partial match picked up other users
+            # (for example "bob" also matched "bobby"), and their computers were rebooted too.
+            $columns = $Session.Trim() -split '\s+'
+            if ($columns.Count -ge 2 -and $columns[0] -like '\\*') {
+                $sessionUser = ($columns[1] -split '\\')[-1]
+                if ($sessionUser -eq $fdUser.SamAccountName) {
+                    $workstation = $columns[0] -replace '^\\\\', ''
+                    $userWorkstations += $workstation
                 }
+            }
         }
     }
 
